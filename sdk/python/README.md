@@ -159,7 +159,7 @@ verify_webhook(raw_body_bytes, request.headers["Kakitu-Signature"], "YOUR_WEBHOO
 
 Header `Kakitu-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>`. Pass the **raw** body bytes, not parsed-and-re-serialised JSON: re-marshalling reorders keys and you would verify a different string than the one signed.
 
-Delivery is **at-least-once**. `Kakitu-Event-Id` (and `id` in the payload) is stable across every attempt and across a replay — dedupe on it or you will double-count. The thirteen types are in `kakitu.EVENT_TYPES`; `transfer.received` is the one that matters today. The API also returns `payload_raw`, the exact signed body, on each event (`event.raw["payload_raw"]` here): check a kept `Kakitu-Signature` over that (or over the raw request body), never over `payload`.
+Delivery is **at-least-once**. `Kakitu-Event-Id` (and `id` in the payload) is stable across every attempt and across a replay — dedupe on it or you will double-count. The thirteen payment, payout and controls types are in `kakitu.EVENT_TYPES` (the six `checkout.*` types and `webhook.test` are not in the SDK yet); `transfer.received` is the one that matters today. The API also returns `payload_raw`, the exact signed body, on each event (`event.raw["payload_raw"]` here): check a kept `Kakitu-Signature` over that (or over the raw request body), never over `payload`.
 
 When an endpoint was down and events were abandoned, `client.events.list(status="abandoned")` shows them and `client.events.replay(id)` puts one back in the queue with a fresh budget. Replay answers HTTP 202: nothing has been delivered when it returns, and the event id does not change.
 

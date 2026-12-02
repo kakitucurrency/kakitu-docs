@@ -209,7 +209,7 @@ $event = Webhook::constructEvent(
 
 Delivery is **at-least-once**: `Kakitu-Event-Id` (and `id` in the payload) is stable across every attempt
 and across a replay — dedupe on it or you will double-count. `Webhook::verify()` returns a bool instead of
-throwing. The thirteen types are in `Kakitu\EventType`; `transfer.received` is the one that matters
+throwing. The thirteen payment, payout and controls types are in `Kakitu\EventType` (the six `checkout.*` types and `webhook.test` are not in the SDK yet); `transfer.received` is the one that matters
 today. Each event from `events->list()` also carries `payload_raw`, the exact signed body: check a kept `Kakitu-Signature` over that (or over the raw request body), never over `payload`.
 
 When an endpoint was down and events were abandoned, `$kakitu->events->list(['status' => 'abandoned'])`

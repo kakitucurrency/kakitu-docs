@@ -286,8 +286,15 @@ Failures return `invalid_request` with a message saying which rule was broken.
 
 Returns the merchant record for the signing wallet. No body.
 
-- `200`: the record above.
+- `200`: the record above, plus `livemode` and, for an API key, `app`.
 - `404 merchant_not_registered`: this wallet has no merchant record. Apply at kakitu.org/merchant.
+
+| Field | Meaning |
+|---|---|
+| `livemode` | `true` for a wallet signature and a live (`kk_live_`) key; `false` for a sandbox (`kk_test_`) key. |
+| `app` | Only for a request signed with an [API key](./api-keys): `{ "id", "name" }` of the app the key belongs to. Absent for a wallet signature. |
+
+It is the one route a sandbox key may call while the sandbox is switched off, so a dashboard can check a key is set up.
 
 Use it to read your `state`, which is how you know you have been approved.
 

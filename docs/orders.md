@@ -8,7 +8,7 @@ import TabItem from '@theme/TabItem';
 
 # Orders
 
-An order is one movement of money between shillings and KSHS for your own wallet: a **deposit** (shillings in, KSHS credited) or a **withdrawal** (KSHS sent, shillings paid out). **This page reads the history of past orders** made through Kakitu's earlier M-Pesa deposit and withdrawal route. A [cash-out to your own M-Pesa number](./cash-out) is not an order here: the app and the extension track it themselves.
+An order is one movement of money between shillings and KSHS for your own wallet: a **deposit** (shillings in, KSHS credited) or a **withdrawal** (KSHS sent, shillings paid out). **This page reads the history of past orders** made through Kakitu's earlier M-Pesa deposit and withdrawal route. A [cash-out to M-Pesa](./cash-out) is not an order here: the app and the extension track it themselves.
 
 **This API does not create orders.** There is no `POST /v1/orders`. Orders are created by Kakitu's own deposit and withdrawal flows for the wallet that owns them; this endpoint is how you read one you already have an id for. Collections are a different thing entirely and have their own ids — see [Collections](./collections).
 

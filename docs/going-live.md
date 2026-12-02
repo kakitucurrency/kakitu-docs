@@ -5,7 +5,7 @@ title: Going live
 
 # Going live
 
-There is one environment: `https://walletapi.kakitu.org`. There is no separate sandbox for the developer API yet. Applying is safe, because a `pending` merchant can do nothing that costs money.
+There is one base URL: `https://walletapi.kakitu.org`. A [sandbox](./api-keys#the-sandbox), reached with a sandbox API key on the same URL, is built but not switched on yet. Applying is safe, because a `pending` merchant can do nothing that costs money.
 
 ## What is live, and what is not {#what-is-live}
 
@@ -15,12 +15,14 @@ There is one environment: `https://walletapi.kakitu.org`. There is no separate s
 | Applying at [kakitu.org/merchant](https://kakitu.org/merchant), and the payments dashboard once approved | **Live.** |
 | The signed developer API: reading, [transfers](./transfers) and [`transfer.received`](./events#transferreceived) webhooks once approved | **Live on the server**, but server-side signing for wallets made in the Kakitu app is **coming soon**: there is no safe way yet to put their key on a server. See [the quickstart](./quickstart#server-side-signing). |
 | Cash at a Kakitu agent | **Live.** |
-| [Cash-out](./cash-out) to your own M-Pesa number, in the Kakitu app or the extension | **Not available.** `mpesa_rails_visible` is `false` in [`GET /config`](./config): M-Pesa is hidden, and its routes answer `409 mpesa_hidden` even when cash-out is switched on. `kes_offramp_enabled` is `true` only once both are on. |
+| [Cash-out](./cash-out) to M-Pesa, in the Kakitu app or the extension | **Not available.** `mpesa_rails_visible` is `false` in [`GET /config`](./config): M-Pesa is hidden, and its routes answer `409 mpesa_hidden` even when `kes_offramp_enabled` is `true`. It is available once both are `true`. |
 | The verified-merchant badge in the extension's payment sheet | **Live** on Kakitu extension versions 0.2.7 and later; the store's 0.2.4 does not show it ([by version](./extension#the-verified-merchant-badge)). The public lookup `GET /merchants/verified/{address}` is live. |
 | M-Pesa top-ups | **Not available.** Hidden with the rest of M-Pesa (`409 mpesa_hidden`); `kes_onramp_enabled` in [`GET /config`](./config) is `true` once they are on. |
 | [`POST /v1/charges`](./collections) | **Not open for integration.** Planned as a KSHS payment request. Take a transfer with a `reference` today. |
 | [`POST /v1/payouts`](./payouts), the other payout-sending routes and saving a payout destination | **Not open for integration.** Planned to come back, paid through KCB. |
 | [`POST /v1/quotes`](./quotes) | **Not open for integration.** |
+| [Checkouts](./checkouts) (`POST /v1/checkouts`) | **Built, not switched on yet**: `404 checkouts_off` while `merchant_crypto_checkout_enabled` is `false` in [`GET /config`](./config). |
+| [API keys and the sandbox](./api-keys) | **Built, not switched on yet**: a key request answers `401 api_keys_off`. |
 
 ## Why a person approves you
 
@@ -51,7 +53,7 @@ There is one environment: `https://walletapi.kakitu.org`. There is no separate s
 
 ## If your key is compromised
 
-There is no key rotation, and this is the part to plan for before it happens rather than
+This is about the **wallet's** key. (An [API key](./api-keys) can be rotated or revoked in the dashboard; the wallet key cannot.) There is no wallet key rotation, and this is the part to plan for before it happens rather than
 after. The address **is** the merchant: there is no way to attach a new key to an existing
 merchant, and no way for us to disable the old one on your behalf.
 

@@ -69,10 +69,32 @@ Every `/v1/` endpoint answers an error with one envelope:
 | `profile_required` | 409 | This wallet has no profile yet: a phone number and name. There is no `/v1` route for it; save one with `POST /profile` or in the Kakitu app. |
 | `identity_verification_required` | 403 | The amount needs the customer's identity verified first. |
 | `internal` | 500 | Something went wrong on our side. Quote the request_id. |
+| `ambiguous_auth` | 401 | The request carries both `X-Kakitu-Key` and `X-Kakitu-Address`. Send one way of signing, not both. See [API keys](./api-keys). |
+| `api_keys_off` | 401 | API keys are not switched on. Sign with the wallet instead. See [API keys](./api-keys#status). |
+| `api_keys_unavailable` | 503 | API keys cannot be checked right now. Retry shortly. |
+| `bad_signature` | 401 | An API-key request whose signature does not match, or whose key does not exist. The two are one answer, so key ids cannot be probed. |
+| `key_revoked` | 401 | The API key was revoked, or its app was archived. |
+| `key_expired` | 401 | The API key passed the end of its rotation overlap. Use the key that replaced it. |
+| `merchant_not_eligible` | 403 | This merchant cannot use API keys or checkouts: no merchant record for the key, a merchant that is neither `pending` nor `approved` for a sandbox key, or an agent wallet. |
+| `contacts_unverified` | 403 | A live key needs the merchant's email and phone verified in the dashboard at kakitu.org/merchant. |
+| `wallet_signature_required` | 403 | API keys cannot call this route. Everything that moves or prices money needs the wallet's own signature. See [what a key can call](./api-keys#what-a-key-can-call). |
+| `sandbox_only` | 403 | `POST /v1/sandbox/checkouts/{id}/simulate` works only with a sandbox (`kk_test_`) key. |
+| `live_only` | 403 | This works only in the live environment. |
+| `checkout_not_found` | 404 | No such checkout for this merchant (or, for a key, for this app). See [Checkouts](./checkouts). |
+| `checkouts_off` | 404 | Checkouts are not switched on. Nothing was made. |
+| `invalid_metadata` | 400 | `metadata` is outside its limits: at most 20 keys of 1 to 40 characters `[A-Za-z0-9_.-]`, values at most 500 characters, 4 KiB in all. |
+| `invalid_redirect_url` | 400 | `success_url` or `cancel_url` is not an https URL with a host, at most 2,048 characters. |
+| `phone_not_proved` | 409 | The merchant wallet has not proved its phone number. Prove it in the Kakitu app first. |
+| `not_cancellable` | 409 | Only a `pending` checkout that has not expired can be cancelled. |
+| `sandbox_off` | 404 | The developer sandbox is not switched on. A sandbox key may still call `GET /v1/merchants/me`. |
+| `invalid_transition` | 409 | A sandbox checkout cannot move to that outcome from its current status. |
+| `merchant_blocked` | 403 | Kakitu has blocked this merchant. Every `/v1` route refuses it, whether signed by the wallet or a key. Contact support. |
+| `merchant_frozen` | 403 | Kakitu has frozen this merchant: no new sales. Money already owed still settles. |
+| `app_frozen` | 403 | Kakitu has frozen this app: its live keys are refused and it takes no new checkouts. |
 
-Forty-four codes, and that is all of them.
+Sixty-six codes, and that is all of them.
 
-Seven answer the same way for a thing that does not exist and a thing that belongs to somebody else: `merchant_not_registered`, `charge_not_found`, `order_not_found`, `event_not_found`, `payout_not_found`, `payout_quote_not_found` and `payout_destination_not_found`. Same status, same code, same sentence, deliberately. An error that told the two apart would turn the endpoint into a way of asking whether somebody else's id is real.
+Eight answer the same way for a thing that does not exist and a thing that belongs to somebody else: `merchant_not_registered`, `charge_not_found`, `checkout_not_found`, `order_not_found`, `event_not_found`, `payout_not_found`, `payout_quote_not_found` and `payout_destination_not_found`. Same status, same code, same sentence, deliberately. An error that told the two apart would turn the endpoint into a way of asking whether somebody else's id is real.
 
 ## The payout codes are not the collection codes
 
@@ -80,7 +102,7 @@ Seven answer the same way for a thing that does not exist and a thing that belon
 
 **Paying money out is a different permission from collecting it in**, on different settings and a different counter. A payout cap refusal must never arrive as `daily_cap_exceeded`: an integrator who saw that would go and ask an operator to raise their *collection* cap, the operator would raise the wrong number, nothing would change, and the real limit would stay a mystery. Branch on the payout codes when you are paying out. See [Payouts](./payouts#payout-caps-are-not-your-collection-caps).
 
-Codes are never reused and never renamed: a code you branch on today means the same thing tomorrow. New codes can be added (`open_loan` and `account_blocked` were added in November 2026), so treat a code you do not recognise by its HTTP status, and log it.
+Codes are never reused and never renamed: a code you branch on today means the same thing tomorrow. New codes can be added (`open_loan` and `account_blocked` were added in November 2026, and the API-key, checkout, sandbox and freeze codes in late November 2026), so treat a code you do not recognise by its HTTP status, and log it.
 
 ## Codes that are not in `/v1`
 
@@ -98,7 +120,7 @@ On those routes `insufficient_balance` is the same fact as the `/v1` code above,
 
 ### Codes from the wallet cash-out (`/ramp/kes`) {#wallet-cash-out-codes}
 
-The [cash-out to the wallet's own M-Pesa number](./cash-out) answers in the same older shape. These codes are not part of the forty-four `/v1` codes; some carry extra fields beside `error`.
+The [cash-out to M-Pesa](./cash-out) answers in the same older shape. These codes are not part of the sixty-six `/v1` codes; some carry extra fields beside `error`.
 
 | `error` | HTTP | Meaning |
 |---|---|---|
@@ -117,6 +139,13 @@ The [cash-out to the wallet's own M-Pesa number](./cash-out) answers in the same
 | `relay_failed` | 400 | The transfer was refused before it was sent. Nothing left the wallet; try again. |
 | `use_agent_cashout` | 403 | An agent wallet cashes out in the Kakitu Agent app. |
 | `destination_locked` | 403 | This merchant is [locked to its saved payout destinations](./cash-out#locked-merchants). |
+| `invalid_phone` | 400 | `phone` is not a Kenyan mobile number. |
+| `kes_offramp_not_crypto_funded` | 403 | Only a wallet that has had a USDT or USDC deposit credited can cash out to M-Pesa. Nothing was taken. |
+| `kes_offramp_over_crypto_funded` | 409 | A wallet never cashes out to M-Pesa more KSHS than it deposited in crypto. `remaining_kshs` is what is left. |
+| `kes_offramp_float_low` | 409 | This payout is larger than can be paid right now. `max_kes` is the most that can. Nothing was taken. |
+| `stk_cooling` | 409 | KSHS that arrived by an M-Pesa top-up from a new number can be spent and sent now, and cashed out after a wait. `unlocks_at` and `available_kshs` say when and how much. |
+| `loan_overdue` | 409 | This wallet has an overdue Kakitu loan. Repay it first. |
+| `loan_check_unavailable` | 503 | The loan check could not run. Nothing was taken; try again shortly. |
 
 ## Authentication failures
 
@@ -128,6 +157,8 @@ HTTP 401
 ```
 
 Here `error` is a string and `reason` is one of `missing_auth_headers`, `bad_timestamp`, `timestamp_out_of_range`, `bad_signature`, `replay`, `unreadable_body`, `auth_unavailable`. Handle it by checking whether `error` is a string or an object. Meanings are on the [Authentication](./authentication#when-you-get-401) page.
+
+That older shape is the **wallet-signature** path. A request signed with an [API key](./api-keys) is checked by the same layer but answers in the `/v1` envelope: `unauthorized` with the reason as its `message` (`missing_auth_headers`, `bad_timestamp`, `timestamp_out_of_range`, `unreadable_body`, `replay`, `auth_unavailable`), or one of the API-key codes in the table above (`bad_signature`, `key_revoked`, `key_expired`, `api_keys_off`, and so on).
 
 ## Retrying
 

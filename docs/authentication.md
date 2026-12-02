@@ -8,7 +8,11 @@ import TabItem from '@theme/TabItem';
 
 # Authentication
 
-**Your wallet address is your API credential.** There is no API key to issue, leak or rotate. Every request is signed with the wallet's private key, and the server recovers the address from the signature. That address is also where you are paid, so a body that could name a different address would let anyone register as someone else. For that reason the address is never a body field.
+**Your wallet address is your API credential.** Every request is signed with the wallet's private key, and the server recovers the address from the signature. That address is also where you are paid, so a body that could name a different address would let anyone register as someone else. For that reason the address is never a body field.
+
+:::note API keys
+[API keys](./api-keys) (`X-Kakitu-Key`, HMAC-signed) are a second way in, for checkouts and events only; they can never move or price money. They are built but not switched on yet. This page is the wallet signature, which every route accepts.
+:::
 
 ## The scheme
 

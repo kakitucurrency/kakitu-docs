@@ -60,14 +60,16 @@ The developer API lets a business's server sign requests with its own wallet key
 | `POST /v1/charges` | **Not open for integration.** Planned as a KSHS payment request | [Collections](./collections) |
 | `POST /v1/payouts/quote`, `POST /v1/payouts`, `POST /v1/payouts/requests` | **Not open for integration.** Planned to come back, paid through KCB | [Payouts](./payouts) |
 | `POST /v1/quotes` | **Not open for integration.** | [Quotes](./quotes) |
-| Webhook delivery | Thirteen event types; `transfer.received` is the one that matters today | [Webhooks](./webhooks) |
+| `POST /v1/checkouts`, `GET /v1/checkouts`, `GET /v1/checkouts/{id}`, `POST /v1/checkouts/{id}/cancel` | **Built, not switched on yet** (`404 checkouts_off`). A sale priced in KES, paid in USDT, USDC or KSHS | [Checkouts](./checkouts) |
+| API keys (`X-Kakitu-Key`) and the sandbox, including `POST /v1/sandbox/checkouts/{id}/simulate` | **Built, not switched on yet** (`401 api_keys_off`). Server keys for checkouts and events; never for moving money | [API keys and the sandbox](./api-keys) |
+| Webhook delivery | Twenty event types; `transfer.received` is the one that matters today | [Webhooks](./webhooks) |
 | Approval of a merchant | A person at Kakitu, not an endpoint | [Going live](./going-live) |
 
 **Only the routes that move money check approval**: `POST /v1/transfers` refuses a merchant that is not `approved`. Every other route needs a signed request and nothing more. Routes scoped to a merchant (`GET /v1/merchants/me`, the charge reads and the event routes) answer `404 merchant_not_registered` until your address has a merchant record.
 
 ## How it fits together
 
-1. Your **wallet address is your API credential.** There are no API keys to leak or rotate. You prove you own the address by signing each request. See [Authentication](./authentication).
+1. Your **wallet address is your API credential.** You prove you own the address by signing each request with its key. See [Authentication](./authentication). [API keys](./api-keys), for checkouts and events only, are built and not switched on yet.
 2. You **apply** at [kakitu.org/merchant](https://kakitu.org/merchant), signed in with the Kakitu extension. Your merchant starts as `pending`. See [Merchants](./merchants).
 3. A person at Kakitu **approves** it. This is not an automated step. See [Going live](./going-live).
 4. Once approved, your dashboard opens. When server-side signing opens, your server can send [transfers](./transfers) with us paying the gas and receive [`transfer.received`](./events#transferreceived) webhooks.

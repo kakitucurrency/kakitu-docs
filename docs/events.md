@@ -20,7 +20,7 @@ This is not a bug we intend to fix, because it cannot be fixed. Sending the requ
 
 The corollary is that **no payload is ever a delta.** Every body states its subject's whole current state, so processing a duplicate is a no-op rather than a second increment.
 
-## The thirteen types
+## The twenty types
 
 A merchant's integration branches on `type` and on nothing else, so each of these is its own string rather than one type with a reason field in it.
 
@@ -39,8 +39,15 @@ A merchant's integration branches on `type` and on nothing else, so each of thes
 | `payout_destination.added` | your controls | **Somebody holding your key saved a new place to pay.** It can be paid from `destination.active_at`. If that was not you, remove it and replace your key before then. |
 | `payout_destination.removed` | your controls | A saved place came off your list. |
 | `payout_lock.changed` | your controls | **The payout lock moved.** It went on, or somebody asked for it to come off. |
+| `checkout.seen` | a checkout | A payment for a [checkout](./checkouts) was seen on chain but is not final. Do not release goods yet. |
+| `checkout.paid` | a checkout | **The checkout is paid in full.** Release the goods on this one. |
+| `checkout.underpaid` | a checkout | Less than the price arrived. Do not release the goods; settle the difference with the customer. |
+| `checkout.overpaid` | a checkout | More than the price arrived. The sale is paid; the customer is owed the excess. |
+| `checkout.expired` | a checkout | Nobody paid before `expires_at`. |
+| `checkout.cancelled` | a checkout | You cancelled it with `POST /v1/checkouts/{id}/cancel`. |
+| `webhook.test` | nothing | The dashboard's **Send test webhook**. No money and no checkout: answer `2xx` and ignore it. |
 
-The last three are the alarm for your own payout controls: if you did not make the change, somebody else holds your key.
+The three controls events are the alarm for your own payout controls: if you did not make the change, somebody else holds your key.
 
 **Which of these you will see today.** `transfer.received` is the event that matters now: it is how you learn of payments to your address. [Charges](./collections) and [payouts](./payouts) are not open for integration, so do not build for `charge.*` and the payout types; you may meet them for past charges and payouts. The three controls events are raised whenever a destination is saved or removed or the lock moves (saving answers `403 payouts_disabled` for a merchant without payouts).
 
@@ -68,7 +75,7 @@ A `POST` to your `callback_url`, `Content-Type: application/json`, `User-Agent: 
 |---|---|
 | `Kakitu-Signature` | `t=<unix seconds>,v1=<hex HMAC-SHA256>` |
 | `Kakitu-Event-Id` | The event id. Your dedupe key. |
-| `Kakitu-Event-Type` | One of the thirteen types above. |
+| `Kakitu-Event-Type` | One of the twenty types above. |
 
 **Only the signature header is worth trusting.** The other two are a convenience, and both values are also inside the signed body; a receiver that reads them without verifying the signature has verified nothing.
 
@@ -79,15 +86,17 @@ Every body is the same four-field envelope wrapped around **one** subject object
 | Field | Type | Present |
 |---|---|---|
 | `id` | string, UUID | **Always.** The event id — the same value as `Kakitu-Event-Id`, and the same on every retry and every replay. Your dedupe key. |
-| `type` | string | **Always.** One of the thirteen. |
+| `type` | string | **Always.** One of the twenty. |
 | `created_at` | string, RFC 3339 UTC to the second | **Always.** When the event was *raised*, not when it was delivered or when you received it. |
 | `charge` | object | On `charge.paid`, `charge.settled` and `charge.failed`. |
 | `transfer` | object | On `transfer.received`. |
 | `payout` | object | On the six `payout.*` types: `approved`, `rejected`, `expired`, `cancelled`, `paid`, `failed`. |
 | `destination` | object | On `payout_destination.added` and `payout_destination.removed`. |
 | `payout_lock` | object | On `payout_lock.changed`. |
+| `livemode` | boolean | On the six `checkout.*` types and `webhook.test` only. See [the checkout events](#checkout-events). |
+| `checkout` | object | On the six `checkout.*` types. |
 
-Three things are true of every one of the thirteen bodies, and your receiver can rely on all three:
+Three things are true of every one of the bodies, and your receiver can rely on all three:
 
 **A payload is never a delta.** It is the subject's **state at the time the event was raised**, stated in full, every time. Nothing in it is an increment, a difference or a patch. That is what makes a duplicate delivery a no-op rather than a second count.
 
@@ -393,6 +402,27 @@ The body is the same six fields as `payout.expired`, with `status` reading `"can
 ```
 
 **There is no cancellation reason, and there will not be one.** An operator's words about why they refused a payout are not a thing to branch on, and reading them would be the one case where sending money a second time depended on parsing English. The type is the instruction.
+
+### The checkout events {#checkout-events}
+
+`checkout.seen`, `checkout.paid`, `checkout.underpaid`, `checkout.overpaid`, `checkout.expired` and `checkout.cancelled` are raised for checkouts made through [`POST /v1/checkouts`](./checkouts), one per change of status, and for nothing else: a sale made in the Kakitu app raises none, so a receiver built before checkouts never meets them. Their envelope has one more field than the others, and the subject is the whole checkout as [`GET /v1/checkouts/{id}`](./checkouts#the-checkout-object) shows it at the moment of the change:
+
+```json
+{
+  "id": "9f2c1c0e-…",
+  "type": "checkout.paid",
+  "livemode": true,
+  "created_at": "2026-12-02T09:14:03Z",
+  "checkout": { "id": "…", "object": "checkout", "status": "paid", "amount_kes": 1310, "reference": "order-881", "…": "…" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `livemode` | `false` for an event from the [sandbox](./api-keys#the-sandbox). Sandbox events go to the app's sandbox webhook URL, signed with its sandbox secret. |
+| `checkout` | The [checkout object](./checkouts#the-checkout-object). Release goods on `checkout.paid` (or `checkout.overpaid`), never on `checkout.seen`. |
+
+A checkout made with an API key belongs to an app, and its events go to **that app's** webhook URL and secret, set in the dashboard at kakitu.org/merchant, not to the merchant's `callback_url`. `webhook.test` has the same envelope with no subject.
 
 ### Why a payout payload has no timestamps
 
@@ -703,13 +733,13 @@ while ($target !== null) {
 
 | Parameter | Rules |
 |---|---|
-| `type` | Any one of the thirteen: `charge.paid`, `charge.settled`, `charge.failed`, `transfer.received`, `payout.approved`, `payout.rejected`, `payout.expired`, `payout.cancelled`, `payout.paid`, `payout.failed`, `payout_destination.added`, `payout_destination.removed`, `payout_lock.changed`. |
+| `type` | Any one of the twenty: `charge.paid`, `charge.settled`, `charge.failed`, `transfer.received`, `payout.approved`, `payout.rejected`, `payout.expired`, `payout.cancelled`, `payout.paid`, `payout.failed`, `payout_destination.added`, `payout_destination.removed`, `payout_lock.changed`, `checkout.seen`, `checkout.paid`, `checkout.underpaid`, `checkout.overpaid`, `checkout.expired`, `checkout.cancelled`, `webhook.test`. |
 | `status` | `pending`, `delivered` or `abandoned`. |
 | `charge_id` | The id of one of your charges. There is no `payout_id` filter — narrow with a `type` such as `payout.expired` and match the id in the payload. |
 | `limit` | A whole number from 1 to 100. Default 20. |
 | `cursor` | `next_cursor` from the previous page, unchanged. |
 
-A value outside those sets is refused with `invalid_request` rather than quietly matching nothing. (The error's message may name only some of the types; all thirteen are accepted.) If you are debugging "why is my list empty", a typo tells you so instead of leaving you hunting for events that were never going to match.
+A value outside those sets is refused with `invalid_request` rather than quietly matching nothing. (The error's message may name only some of the types; all twenty are accepted.) If you are debugging "why is my list empty", a typo tells you so instead of leaving you hunting for events that were never going to match.
 
 ```json
 HTTP 200
@@ -890,6 +920,8 @@ foreach ($page['data'] as $e) {
 ## Who can call these
 
 A registered merchant. **A suspended merchant can still read and replay its own events** — doing so moves no money and tells nobody anything new. Suspension stops your money-moving routes, not your access to your own delivery history.
+
+An [API key](./api-keys) may call both routes too. A key sees only **its own app's** events, in its own environment: a sandbox key reads and replays sandbox events, a live key live ones. A wallet signature sees every live event of the merchant. A **blocked** merchant (`403 merchant_blocked`) is refused here like everywhere else in `/v1`.
 
 ## Errors
 

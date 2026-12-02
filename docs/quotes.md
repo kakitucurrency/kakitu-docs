@@ -11,7 +11,7 @@ title: Quotes (not open for integration)
 
 What to read instead:
 
-- **The price of a cash-out to your own M-Pesa number**: `kes_offramp_fee_bps` and `kes_offramp_fee_min_kes` in [`GET /config`](./config), or see [Cash out](./cash-out#limits-and-fees). M-Pesa is not available today (`mpesa_rails_visible` is `false`).
+- **The price of a cash-out to M-Pesa**: `kes_offramp_fee_schedule`, `agent_cashout_fee_table` and `kes_offramp_fee_min_kes` in [`GET /config`](./config), or see [Cash out](./cash-out#limits-and-fees). M-Pesa is not available today (`mpesa_rails_visible` is `false`).
 - **Cash at a Kakitu agent**: `agent_fee_bps` and `agent_fee_cap_kshs` in [`GET /config`](./config). See [Pricing](./pricing).
 - **Your own limits**: [`GET /v1/limits`](./limits).
 

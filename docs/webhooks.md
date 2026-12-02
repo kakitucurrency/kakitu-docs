@@ -5,7 +5,7 @@ title: Webhooks
 
 # Webhooks
 
-A webhook is a `POST` we make to your `callback_url` when a payment arrives at your address, your own payout controls change, or one of your past charges or payouts moves. This page is the receiving end: where deliveries go, the secret that signs them, what you must answer, and what happens when you do not.
+A webhook is a `POST` we make to your `callback_url` (or, for a [checkout](./checkouts) made with an API key, to that app's webhook URL) when a payment arrives at your address, your own payout controls change, or one of your past charges or payouts moves. This page is the receiving end: where deliveries go, the secret that signs them, what you must answer, and what happens when you do not.
 
 **The bodies themselves are documented once, on the [Events](./events) page.** Every field of every type, which fields are always present and which may be null, and a worked example of each — [the payload](./events#the-payload). They live there rather than being repeated here so there is only ever one description of them to keep true.
 
@@ -34,7 +34,7 @@ Your callback URL and your secret are read **fresh on every attempt**, so fixing
 |---|---|
 | `Kakitu-Signature` | `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` |
 | `Kakitu-Event-Id` | The event id. Your dedupe key. |
-| `Kakitu-Event-Type` | One of the thirteen types below. |
+| `Kakitu-Event-Type` | One of the twenty types below. |
 
 **Only the signature is worth trusting.** The other two headers are a convenience and both values are also inside the signed body; reading them without verifying the signature verifies nothing.
 
@@ -48,7 +48,7 @@ Verify against the **exact bytes** of the request body. Parsing and re-serialisi
 
 ## The body
 
-Every delivery carries one of thirteen event types:
+Every delivery carries one of twenty event types:
 
 | `type` | What it tells you |
 |---|---|
@@ -65,8 +65,15 @@ Every delivery carries one of thirteen event types:
 | `payout_destination.added` | **Somebody holding your key saved a new place to pay.** If it was not you, remove it. |
 | `payout_destination.removed` | A saved place came off your list. |
 | `payout_lock.changed` | **The payout lock moved.** If it was not you, turn it on again. |
+| `checkout.seen` | A payment for a [checkout](./checkouts) was seen, not final. Do not release goods yet. |
+| `checkout.paid` | **The checkout is paid in full.** Release the goods on this one. |
+| `checkout.underpaid` | Less than the price arrived. |
+| `checkout.overpaid` | More than the price arrived. The sale is paid. |
+| `checkout.expired` | Nobody paid in time. |
+| `checkout.cancelled` | You cancelled it. |
+| `webhook.test` | The dashboard's test delivery. No money moved. |
 
-Each body is a three-field envelope (`id`, `type`, `created_at`) wrapped around **one** subject object: `charge`, `transfer`, `payout`, `destination` or `payout_lock`. Only the subject the event is about is present; the other keys are absent, not present-and-`null`. **Branch on `type` and on nothing else.**
+Each body is a three-field envelope (`id`, `type`, `created_at`) wrapped around **one** subject object: `charge`, `transfer`, `payout`, `destination`, `payout_lock` or `checkout`. The checkout events also carry `livemode` ([the checkout events](./events#checkout-events)). Only the subject the event is about is present; the other keys are absent, not present-and-`null`. **Branch on `type` and on nothing else.**
 
 **Every field of every type, what is always present, what may be null, and an example body of each: [the payload](./events#the-payload).**
 

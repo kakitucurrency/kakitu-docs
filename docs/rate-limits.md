@@ -26,7 +26,7 @@ This one **fails closed**: if we cannot count, we refuse. A limit on our own mon
 
 ## Requests per minute
 
-Every `/v1` endpoint is also counted per minute, keyed on **your authenticated address**.
+Every `/v1` endpoint is also counted per minute, keyed on **your authenticated address**. Requests made with a sandbox [API key](./api-keys) are counted in a bucket of their own, so testing never spends your live allowance.
 
 Three headers come back on every `/v1` response:
 
@@ -36,7 +36,7 @@ Three headers come back on every `/v1` response:
 | `RateLimit-Remaining` | How many are left. |
 | `RateLimit-Reset` | Seconds until the window rolls over. |
 
-Over the limit you get `429 rate_limited`, plus **`Retry-After`** in seconds, and the message names the wait. The default allowance is 120 requests a minute; read `RateLimit-Limit` rather than hardcoding it, because an operator can change it.
+Over the limit you get `429 rate_limited`, plus **`Retry-After`** in seconds, and the message names the wait. The default allowance is 120 requests a minute (60 in the sandbox); read `RateLimit-Limit` rather than hardcoding it, because an operator can change it.
 
 Unlike the money controls, this one **fails open**: if our counter is unavailable your request goes through. It protects us from load; it is not a safety control, and a Redis outage must not stop you reading your own history.
 

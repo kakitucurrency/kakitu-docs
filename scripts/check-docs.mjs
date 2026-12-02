@@ -37,6 +37,8 @@ const EVENTS = [
   "transfer.received",
   "payout.approved", "payout.rejected", "payout.expired", "payout.cancelled", "payout.paid", "payout.failed",
   "payout_destination.added", "payout_destination.removed", "payout_lock.changed",
+  "checkout.seen", "checkout.paid", "checkout.underpaid", "checkout.overpaid", "checkout.expired",
+  "checkout.cancelled", "webhook.test",
 ];
 
 const ERROR_CODES = [
@@ -52,6 +54,14 @@ const ERROR_CODES = [
   "payout_destination_not_found", "payout_destinations_full", "profile_required", "bank_unavailable",
   "unknown_bank", "account_not_found", "insufficient_balance", "identity_verification_required",
   "internal",
+  // API keys (server Task 29)
+  "ambiguous_auth", "api_keys_off", "api_keys_unavailable", "bad_signature", "key_revoked",
+  "key_expired", "merchant_not_eligible", "contacts_unverified", "wallet_signature_required",
+  "sandbox_only", "live_only",
+  // checkouts (Task 30), the sandbox (Task 31), freeze and block (Task 32)
+  "checkout_not_found", "checkouts_off", "invalid_metadata", "invalid_redirect_url",
+  "phone_not_proved", "not_cancellable", "sandbox_off", "invalid_transition", "merchant_blocked",
+  "merchant_frozen", "app_frozen",
 ];
 
 // Codes the docs already describe for a server change that is being built in parallel and is not
@@ -69,7 +79,9 @@ const KES_OUT_CODES = [
   "kes_offramp_disabled", "kes_offramp_paused", "phone_not_verified", "phone_too_new",
   "amount_below_minimum", "amount_over_limit", "daily_limit_reached", "insufficient_balance",
   "payout_unavailable", "quote_expired", "invalid_relay", "relay_failed", "use_agent_cashout",
-  "destination_locked", "mpesa_hidden",
+  "destination_locked", "mpesa_hidden", "invalid_phone", "kes_offramp_not_crypto_funded",
+  "kes_offramp_over_crypto_funded", "kes_offramp_float_low", "stk_cooling", "loan_overdue",
+  "loan_check_unavailable",
 ];
 
 // Every key GET /config returns (controller/config_c.go, PublicConfig). Each must be a table row
@@ -88,6 +100,13 @@ const CONFIG_KEYS = [
   "kes_offramp_fee_min_kes", "mpesa_rails_visible", "kes_onramp_enabled", "kes_onramp_min_kes",
   "kes_onramp_max_kes", "kes_onramp_fee_bps", "kes_onramp_fee_min_kes",
   "kes_onramp_unproved_max_kes", "kes_onramp_max_now_kes",
+  "mint_rate_source", "mint_rate_updated_at", "agent_fee_schedule", "agent_cashout_fee_table",
+  "agent_cashout_min_kshs", "agent_cashin_fee_bps", "agent_cashin_fee_cap_kshs",
+  "agent_platform_share_bps", "crypto_deposit_tokens", "crypto_withdraw_tokens", "agent_float_tokens",
+  "buy_rate_kes_per_usd", "sell_rate_kes_per_usd", "merchant_crypto_checkout_enabled",
+  "shop_qr_crypto_enabled", "kes_offramp_fee_schedule", "agent_kes_rails_enabled",
+  "agent_kes_payout_enabled", "agent_kes_topup_enabled", "usdc_cashout_open", "usdc_cashout_min_kes",
+  "usdc_cashout_max_kes", "customer_phone_proof_required",
 ];
 
 const PAYOUT_STATES = [
@@ -143,6 +162,13 @@ const FIELDS = {
     "POST /v1/merchants/me/webhook-secret", "webhook_secret"],
   "docs/intro.md": ["mpesa_rails_visible"],
   "docs/going-live.md": ["mpesa_rails_visible", "mpesa_hidden"],
+  // API keys and the sandbox (server Tasks 29-31), checkouts (Task 30)
+  "docs/api-keys.md": ["X-Kakitu-Key", "api_keys_off", "wallet_signature_required", "ambiguous_auth",
+    "POST /v1/sandbox/checkouts/{id}/simulate", "sandbox_only", "kk_test_", "kk_live_"],
+  "docs/checkouts.md": ["POST /v1/checkouts", "GET /v1/checkouts", "POST /v1/checkouts/{id}/cancel",
+    "checkouts_off", "merchant_crypto_checkout_enabled", "amount_usd", "crypto_options", "kshs_option",
+    "not_cancellable", "phone_not_proved"],
+  "docs/config.md": ["kes_offramp_fee_schedule", "agent_cashout_fee_table"],
 };
 
 // Prose that must be on the page, as plain text (these are sentences, not fields).
@@ -171,6 +197,8 @@ const PHRASES = {
   "docs/payouts.md": ["`404 payout_quote_not_found`, because no quote can be made.",
     "| `POST /v1/payout-destinations` (saving a place) | `403 payouts_disabled`. |",
     "**An unlocked merchant's approved payout to a phone or a till can still be signed**"],
+  "docs/api-keys.md": ["kakitu-api-signing-v1", "API keys are built but not switched on yet."],
+  "docs/checkouts.md": ["Checkouts are built but not switched on yet."],
   "docs/events.md": ["{#what-is-not-announced}", "`payload_raw` is the exact string of bytes that Kakitu signs and POSTs"],
   "docs/webhooks.md": ["**That is the only way to set one**"],
   "docs/transfers.md": ["Page until `next_before` is absent.", "invalid_before"],
@@ -184,7 +212,7 @@ const SDK_README_FORBIDDEN = [
   [/merchants(\.|->)register\(/, "registration examples: POST /v1/merchants no longer registers (use update)"],
   [/charges(\.|->)create\(/, "charges are not available; do not show charges.create as working code"],
   [/quotes(\.|->)create\(/, "POST /v1/quotes is not available; do not show it as working code"],
-  [/Events are `charge\.paid`/, "there are thirteen event types"],
+  [/Events are `charge\.paid`/, "there are twenty event types"],
 ];
 
 // Files that must not exist: dead Docusaurus samples and stale reports that contradicted the pages.
@@ -199,7 +227,8 @@ const FORBIDDEN = [
   [/pretium/i, "names a rail"],
   [/fonbnk/i, "names a rail"],
   [/stolen[- ]key|theft protection|against theft/i, "the payout lock controls where cash-outs go; it is not theft protection"],
-  [/\bthirty-one codes\b/i, "the closed set is forty-four codes"],
+  [/\bthirty-one codes\b|\bforty-four codes\b/i, "the closed set is sixty-six codes"],
+  [/thirteen (event )?types|The thirteen types|one of thirteen/i, "there are twenty event types"],
   [/\bpartner/i, "Kakitu runs its own M-Pesa ramp; there is no partner to name"],
   [/since 30 October 2026|on 30 October 2026/i, "M-Pesa collections through the old route are gone"],
   [/\bSTK\b|\bBuni\b/, "customer copy never names the bank's API"],
@@ -323,7 +352,7 @@ for (const c of ERROR_CODES) {
 for (const c of KES_OUT_CODES) {
   if (!rowIn(kesOutTable, c)) fail(`docs/errors.md: wallet cash-out code ${c} has no table row under the /ramp/kes codes`);
 }
-const countWord = { 44: "forty-four", 45: "forty-five" };
+const countWord = { 44: "forty-four", 45: "forty-five", 66: "sixty-six", 67: "sixty-seven" };
 if (!text["docs/errors.md"].toLowerCase().includes(countWord[ERROR_CODES.length])) {
   fail(`docs/errors.md: the code count must say ${countWord[ERROR_CODES.length]} (${ERROR_CODES.length} codes)`);
 }

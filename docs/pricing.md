@@ -20,14 +20,15 @@ are not published in `/config`.
 | What | Who pays | Cost | Where it is published |
 |---|---|---|---|
 | Being paid in KSHS (`pay()`, the Lipa na Kakitu button, `kakitu:` link, QR, any wallet-to-wallet transfer through Kakitu) | Nobody | **Free.** We pay the Base gas. | — |
-| [Cash-out](./cash-out) to your own M-Pesa number (**not available today**: M-Pesa is hidden) | You | **1%**, at least **KES 10**, added on top of the payout | `kes_offramp_fee_bps` **100** and `kes_offramp_fee_min_kes` **10** in `/config` |
-| Cash in or out at a Kakitu agent | The customer | The agent fee, of which Kakitu's platform fee is a part | `agent_fee_bps` **100** (1%), capped at `agent_fee_cap_kshs` **150**; `platform_fee_bps` **20** (0.20%), capped at `platform_fee_cap_kshs` **30** |
+| [Cash-out](./cash-out) to M-Pesa (**not available today**: M-Pesa is hidden) | You | At least the agent cash-out fee for the same KSHS, never below **KES 10**, added on top of the payout. KES 1,000 costs KES 29 at today's table. | `kes_offramp_fee_schedule` **`mpesa_table`**, `agent_cashout_fee_table`, `kes_offramp_fee_min_kes` **10**; under the `bps` schedule `kes_offramp_fee_bps` **100** (1%) |
+| Cash in at a Kakitu agent | The customer | The agent fee | `agent_cashin_fee_bps` **100** (1%), capped at `agent_cashin_fee_cap_kshs` (`0` means no cap) under the `table` schedule; `agent_fee_bps` **100** (1%) capped at `agent_fee_cap_kshs` **150** under the `legacy` one |
+| Cash out at a Kakitu agent | The customer | The agent fee, of which Kakitu's platform fee is a part | Under the `legacy` schedule (`agent_fee_schedule`, **`legacy`** today): `agent_fee_bps` **100** (1%), capped at `agent_fee_cap_kshs` **150**, with `platform_fee_bps` **20** (0.20%) capped at `platform_fee_cap_kshs` **30** as Kakitu's part. Under `table`: the band fee from `agent_cashout_fee_table` (KES 29 up to 2,500, KES 115 up to 10,000, KES 309 up to 250,000), at least `agent_cashout_min_kshs` **50** out, with `agent_platform_share_bps` **2000** (20% of the fee) as Kakitu's part |
 | [Collections](./collections) (`POST /v1/charges`) | — | **Not open for integration.** Planned as a KSHS payment request. | — |
 | [Payouts](./payouts) to other people | — | **Not open for integration.** Planned to come back, paid through KCB. | — |
 
 **The platform fee is not a fee on merchant payments.** `platform_fee_bps` is Kakitu's share of an agent's counter fee, paid inside the agent fee, never on top of it. A payment from a customer's wallet to yours carries no fee at all.
 
-**The cash-out fee is on top.** Cash out KES 1,000 and KSHS 1,010 leave your wallet: KES 1,000 land on your M-Pesa and 10 is the fee. See [Cash out](./cash-out#limits-and-fees).
+**The cash-out fee is on top.** Cash out KES 1,000 and KSHS 1,029 leave your wallet at today's table: KES 1,000 land on M-Pesa and 29 is the fee. The quote is the price. See [Cash out](./cash-out#limits-and-fees).
 
 ## Limits
 
@@ -38,7 +39,7 @@ are not published in `/config`.
 | Relayed transfers per sending address per day (UTC) | **50** (**default**) | — |
 | Relayed transfers per day, all wallets together | 5,000 (**default**) | — |
 | Of those, relayed transfers per day from wallets that have never brought money in (not an agent, never received newly minted KSHS, never settled an agent order) | 15% of the daily total: 750 (**default**) | — |
-| One cash-out to your own M-Pesa number | **KES 100 to KES 20,000** landed | `kes_offramp_min_kes`, `kes_offramp_max_kes` in `/config` |
+| One cash-out to M-Pesa | **KES 100 to KES 20,000** landed | `kes_offramp_min_kes`, `kes_offramp_max_kes` in `/config` |
 | Cash-outs per wallet, rolling 24 hours | **KES 50,000** | Set by Kakitu |
 | How long a quoted price holds | 10 minutes for agent orders | `order_expiry_minutes` in `/config` |
 
@@ -56,7 +57,7 @@ The developer API's own limits — requests per minute and body sizes — are on
 | Step | How long |
 |---|---|
 | A KSHS payment to your address | Seconds. The relayer waits for the receipt. Final once mined. |
-| A cash-out to your own M-Pesa number | **Minutes**, and after a person's approval above KES 10,000. Your KSHS go to the treasury, Kakitu pays M-Pesa, and the KSHS are burned only once the payout is final. A payout that cannot be made is refunded in full. See [Cash out](./cash-out#what-happens). |
+| A cash-out to M-Pesa | **Minutes**, and after a person's approval above KES 10,000. Your KSHS go to the treasury, Kakitu pays M-Pesa, and the KSHS are burned only once the payout is final. A payout that cannot be made is refunded in full. See [Cash out](./cash-out#what-happens). |
 | A cash-out to USDC (browser extension) | Minutes. Refused up front if the treasury cannot pay it. |
 | Cash at a Kakitu agent | At the counter. |
 
