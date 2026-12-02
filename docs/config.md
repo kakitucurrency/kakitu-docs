@@ -31,12 +31,12 @@ Every key below is always present. A switch that is off reads `false`, an unset 
 
 ## M-Pesa
 
-**M-Pesa is not available today.** Each M-Pesa rail has its own `*_enabled` key, already folded with Kakitu's pause switch. `kes_onramp_enabled` is also folded with `mpesa_rails_visible`; **`kes_offramp_enabled` is not**, so offer an M-Pesa cash-out only when it **and** `mpesa_rails_visible` are both `true`.
+Each M-Pesa rail has its own `*_enabled` key, already folded with every switch that governs it. **Read the `*_enabled` key; do not combine switches yourself.** `kes_onramp_enabled` (top-ups) is folded with `mpesa_rails_visible`; `kes_offramp_enabled` (the cash-out) is folded with the customer cash-out's own switch instead, not with `mpesa_rails_visible`.
 
 | Key | Meaning |
 |---|---|
-| `mpesa_rails_visible` | Whether M-Pesa is shown at all. **`false` today.** While it is `false`, a new M-Pesa cash-out or top-up quote or confirm is refused with `409 mpesa_hidden`, even when the rail is switched on. See [Errors](./errors#codes-that-are-not-in-v1). |
-| `kes_offramp_enabled` | Whether [cash-out to M-Pesa](./cash-out) can be used now. |
+| `mpesa_rails_visible` | Whether M-Pesa **top-ups** are shown. **`false` today.** While it is `false`, a new top-up quote or confirm is refused with `409 mpesa_hidden`, even when the rail is switched on. It does not govern the cash-out. See [Errors](./errors#codes-that-are-not-in-v1). |
+| `kes_offramp_enabled` | Whether [cash-out to M-Pesa](./cash-out) can be used now: built, switched on for customers and not paused. Whether a given wallet may use it (only money that came in as crypto) is `GET /ramp/kes/limits`. |
 | `kes_offramp_min_kes`, `kes_offramp_max_kes` | The band for one cash-out: the shillings that land. |
 | `kes_offramp_fee_schedule` | Which rule prices a cash-out: `"mpesa_table"` (at least an agent cash-out's fee for the same KSHS, from `agent_cashout_fee_table`) or `"bps"` (the two keys below). The quote is the price either way. See [Cash out](./cash-out#limits-and-fees). |
 | `kes_offramp_fee_bps`, `kes_offramp_fee_min_kes` | Under `"bps"`, the cash-out fee, on top of the payout: `max(fee_min, ceil(payout × bps / 10000))`. `kes_offramp_fee_min_kes` is the floor under either schedule. |

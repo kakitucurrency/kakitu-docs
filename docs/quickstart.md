@@ -24,7 +24,7 @@ A business wallet that takes KSHS today and an application to become a verified 
 - **The address is a pot of money, not only a login.** Payments land in it. A separate wallet keeps the business's money apart from the owner's, which is what a business wants anyway.
 - **It bounds the damage.** If anything about this wallet goes wrong, what is at risk is what it has received since you last cashed out — not your whole balance.
 
-Move takings out on whatever schedule suits you: at a Kakitu agent, or by sending KSHS on to another wallet. There is no sweep endpoint and nothing we do for you here. M-Pesa [cash-out](./cash-out) is not available today.
+Move takings out on whatever schedule suits you: at a Kakitu agent, or by sending KSHS on to another wallet. There is no sweep endpoint and nothing we do for you here. An M-Pesa [cash-out](./cash-out) is for money that came in as USDT or USDC.
 
 So pick the wallet you mean to keep. **There is no key rotation**: the address *is* the merchant, so changing wallets means applying with a new wallet and being approved again.
 

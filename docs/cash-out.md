@@ -8,11 +8,11 @@ title: Cash out
 **A business takes its money out the same way a person does: from its own wallet, in the Kakitu app or the Kakitu extension.** There are two ways out:
 
 - **At a Kakitu agent**, for cash. Live today.
-- **To M-Pesa.** Kakitu pays M-Pesa itself. **This is not available today.** Two switches stand in front of it, and both must be on:
-  1. **Cash-out itself**, published as `kes_offramp_enabled` in [`GET /config`](./config) (it is `false` while cash-out is off or paused). While cash-out is off, every route below answers `404 kes_offramp_disabled`.
-  2. **M-Pesa visibility**, `mpesa_rails_visible` in `GET /config`, which is `false` today. While it is `false`, M-Pesa is hidden in the Kakitu app and the extension, and a new quote or confirm answers `409 mpesa_hidden` ("M-Pesa isn't available right now. Use an agent.") **even when `kes_offramp_enabled` is `true`**. Orders already under way keep settling, and reading them still works.
+- **To M-Pesa**, for money that came into the wallet as **USDT or USDC**. Kakitu pays M-Pesa itself. `kes_offramp_enabled` in [`GET /config`](./config) says whether it can be used now (switched on and not paused), and `GET /ramp/kes/limits` says whether **this** wallet may use it and how much it can take right now. While it is closed:
+  - with cash-out not built on the server, every route below answers `404 kes_offramp_disabled`;
+  - with the customer cash-out switched off by Kakitu, a new quote or confirm answers `409 mpesa_hidden` ("M-Pesa isn't available right now. Use an agent."). Orders already under way keep settling, and reading them still works.
 
-  Offer an M-Pesa cash-out only when **both** `kes_offramp_enabled` and `mpesa_rails_visible` are `true`.
+  `mpesa_rails_visible`, the switch for **M-Pesa top-ups**, is `false` today and does not govern this cash-out. Read `kes_offramp_enabled` for it.
 
 Paying **other people** from a server is the [payouts API](./payouts), which is not open for integration.
 
@@ -62,7 +62,7 @@ Each cash-out is also one gasless transfer from your wallet, so it counts agains
 
 The app shows the order as it moves: `processing`, `awaiting_approval`, `paid` (with the M-Pesa code), `refunding`, `refunded`, `failed` or `checking`. **`processing` and `checking` mean your KSHS have left the wallet and the payout is under way or being looked at: do not send it again.** `failed` is only ever shown when nothing left your wallet. If an order is still not `paid` after an hour, write to kakitu@kakitu.org with the reference the app shows.
 
-Kakitu can hide M-Pesa (`409 mpesa_hidden`, nothing taken), pause cash-outs for a while (`409 kes_offramp_paused`, nothing taken), and refuses a quote it cannot pay right now (`503 payout_unavailable`, or `409 kes_offramp_float_low` with the `max_kes` it can pay; nothing taken either way). Every code is on the [Errors](./errors#wallet-cash-out-codes) page.
+Kakitu can close the customer cash-out (`409 mpesa_hidden`, nothing taken), pause cash-outs for a while (`409 kes_offramp_paused`, nothing taken), and refuses a quote it cannot pay right now (`503 payout_unavailable`, or `409 kes_offramp_float_low` with the `max_kes` it can pay; nothing taken either way). Every code is on the [Errors](./errors#wallet-cash-out-codes) page.
 
 ## Locked merchants {#locked-merchants}
 

@@ -111,7 +111,7 @@ The wallet's own routes (`/ramp/*`, which the Kakitu app and extension call) ans
 | `error` | HTTP | Meaning |
 |---|---|---|
 | `deposits_paused` | 409 | M-Pesa top-ups are paused. **Nothing was charged** and no prompt was sent. Not a failure to retry in a loop. |
-| `mpesa_hidden` | 409 | M-Pesa is hidden (`mpesa_rails_visible` is `false` in [`GET /config`](./config)). Answered by a new M-Pesa cash-out or top-up quote or confirm (`/ramp/kes`, `/ramp/kes-deposit`), **even when that route is switched on**. Nothing was taken or charged. The message reads "M-Pesa isn't available right now. Use an agent." |
+| `mpesa_hidden` | 409 | That M-Pesa rail is closed to customers: a top-up while `mpesa_rails_visible` is `false` in [`GET /config`](./config), or a cash-out while Kakitu has the customer cash-out switched off. Answered by a new quote or confirm (`/ramp/kes`, `/ramp/kes-deposit`). Nothing was taken or charged. The message reads "M-Pesa isn't available right now. Use an agent." |
 | `treasury_short` | 409 | The hot treasury cannot pay this cash-out right now. Refused at the quote or the confirm, before anything was signed or taken. Try a smaller amount or later. |
 | `account_blocked` | 403 | Kakitu has blocked this wallet, or the other wallet on a transfer. Nothing moved. |
 | `cashout_on_hold` | 403 | Money paid in from an M-Pesa number new to this wallet can be held for a while before it may leave. Nothing moved. |
@@ -125,7 +125,7 @@ The [cash-out to M-Pesa](./cash-out) answers in the same older shape. These code
 | `error` | HTTP | Meaning |
 |---|---|---|
 | `kes_offramp_disabled` | 404 | Cash-out to M-Pesa is not switched on. |
-| `mpesa_hidden` | 409 | Cash-out is switched on but M-Pesa is hidden (`mpesa_rails_visible` is `false`). Nothing was taken. Checked before every other refusal below. |
+| `mpesa_hidden` | 409 | Cash-out is built but switched off for customers (`kes_offramp_enabled` is `false`). Nothing was taken. Checked before every other refusal below. |
 | `kes_offramp_paused` | 409 | Kakitu has paused cash-outs for now. Nothing was taken from the wallet. |
 | `phone_not_verified` | 403 | This wallet has no proved M-Pesa number. Prove it in the Kakitu app. |
 | `phone_too_new` | 403 | The number was proved less than 24 hours ago. `retry_after` says when it can be paid. |

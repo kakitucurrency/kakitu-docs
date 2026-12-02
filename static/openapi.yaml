@@ -34,7 +34,8 @@ info:
     - `POST /v1/quotes` is **not open for integration**.
     - Checkouts (`/v1/checkouts`) and API keys with the sandbox (`X-Kakitu-Key`) are **built but
       not switched on yet**: `404 checkouts_off` and `401 api_keys_off`.
-    - M-Pesa is hidden (`mpesa_rails_visible` is `false` in `GET /config`).
+    - M-Pesa top-ups are hidden (`mpesa_rails_visible` is `false` in `GET /config`). Cash-out to
+      M-Pesa, for money that came in as USDT or USDC, follows `kes_offramp_enabled`.
     - The read routes for past charges, payouts and orders keep working.
 
     See https://developer.kakitu.org/docs/going-live#what-is-live.
@@ -3949,7 +3950,7 @@ components:
         deposit_min_per_order_usd: { type: integer, deprecated: true, description: 'Describes an older M-Pesa route Kakitu no longer uses.' }
         withdraw_max_per_order_kes: { type: integer, deprecated: true, description: 'Describes an older M-Pesa route Kakitu no longer uses. For a cash-out read `kes_offramp_max_kes`.' }
         withdraw_min_per_order_kes: { type: integer, deprecated: true, description: 'Describes an older M-Pesa route Kakitu no longer uses. For a cash-out read `kes_offramp_min_kes`.' }
-        kes_offramp_enabled: { type: boolean, description: 'Whether cash-out to M-Pesa is switched on and not paused. NOT folded with `mpesa_rails_visible`: offer it only when both are true.' }
+        kes_offramp_enabled: { type: boolean, description: 'Whether cash-out to M-Pesa can be used now: built, switched on for customers and not paused. Not governed by `mpesa_rails_visible`.' }
         kes_offramp_min_kes: { type: integer, description: 'Smallest single cash-out to M-Pesa, in shillings that land.' }
         kes_offramp_max_kes: { type: integer, description: 'Largest single cash-out to M-Pesa, in shillings that land.' }
         kes_offramp_fee_schedule: { type: string, enum: [mpesa_table, bps], description: 'Which rule prices a cash-out: `mpesa_table` (at least the agent cash-out fee for the same KSHS, from `agent_cashout_fee_table`) or `bps`. The quote is the price either way.' }
@@ -3958,8 +3959,9 @@ components:
         mpesa_rails_visible:
           type: boolean
           description: |
-            Whether M-Pesa is shown at all. While it is `false`, a new M-Pesa cash-out or top-up
-            quote or confirm answers `409 mpesa_hidden`, even when that rail is switched on.
+            Whether M-Pesa top-ups are shown. While it is `false`, a new top-up quote or confirm
+            answers `409 mpesa_hidden`, even when that rail is switched on. Does not govern the
+            cash-out, which follows `kes_offramp_enabled`.
             `false` today.
         kes_onramp_enabled: { type: boolean, description: 'Whether an M-Pesa top-up (pay M-Pesa, receive KSHS) can be used now: switched on, not paused, and `mpesa_rails_visible`.' }
         kes_onramp_min_kes: { type: integer, description: 'Smallest single top-up, in shillings paid.' }
