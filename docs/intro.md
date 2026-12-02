@@ -29,7 +29,7 @@ See [Merchants](./merchants) for the steps.
 **A reference is the payer's claim, not proof.** Anybody can pay your address with any reference. A screenshot of a payer's phone is not a payment either. Check that there is a `Transfer` log on the KSHS contract (`kshs_contract` in [`GET /config`](https://walletapi.kakitu.org/config)) to your address, for the amount you priced, in a mined block, and match it to exactly one order. [The extension page](./extension#pay-pay) has the rule in full.
 
 :::info How money gets in and out
-Take payment as KSHS: a transfer to your address, with an optional `reference` ([Transfers](./transfers), the extension's [`pay()`](./extension#pay-pay)). Buy or sell KSHS for cash at a Kakitu agent. Money that came into a wallet as USDT or USDC can be [cashed out to M-Pesa](./cash-out) when `kes_offramp_enabled` is `true` in [`GET /config`](./config). **M-Pesa top-ups are not available**: `mpesa_rails_visible` is `false`, and while it is, a top-up is refused with `409 mpesa_hidden`.
+Take payment as KSHS: a transfer to your address, with an optional `reference` ([Transfers](./transfers), the extension's [`pay()`](./extension#pay-pay)). Buy or sell KSHS for cash at a Kakitu agent. In the Kakitu app, a customer can **add money with M-Pesa** (`customer_stk_enabled` in [`GET /config`](./config); the fee is `customer_stk_fee_bps`, 1.5%, out of what is paid) and [cash out to M-Pesa](./cash-out) (`kes_offramp_enabled`). The older M-Pesa top-up route stays closed while `mpesa_rails_visible` is `false` and answers `409 mpesa_hidden`.
 :::
 
 The [quickstart](./quickstart) sets a business up in about ten minutes.

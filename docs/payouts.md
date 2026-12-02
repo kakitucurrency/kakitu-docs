@@ -27,7 +27,7 @@ A merchant that is not approved gets `403 merchant_not_approved` (or `merchant_s
 
 What you can use:
 
-- **Your own money out**, at a Kakitu agent. Or an M-Pesa [cash-out](./cash-out), for money that came in as USDT or USDC, while `kes_offramp_enabled` is `true`.
+- **Your own money out**, at a Kakitu agent. Or an M-Pesa [cash-out](./cash-out), while `kes_offramp_enabled` is `true`.
 - **[Saved destinations and the lock](#saved-destinations-and-the-lock)**: listing, removing and locking. The lock already binds your own cash-out, so read that section if you use it.
 - **Past payouts.** `GET /v1/payouts` and `GET /v1/payouts/{id}` still read them.
 

@@ -8,11 +8,11 @@ title: Cash out
 **A business takes its money out the same way a person does: from its own wallet, in the Kakitu app or the Kakitu extension.** There are two ways out:
 
 - **At a Kakitu agent**, for cash. Live today.
-- **To M-Pesa**, for money that came into the wallet as **USDT or USDC**. Kakitu pays M-Pesa itself. `kes_offramp_enabled` in [`GET /config`](./config) says whether it can be used now (switched on and not paused), and `GET /ramp/kes/limits` says whether **this** wallet may use it and how much it can take right now. While it is closed:
+- **To M-Pesa.** Kakitu pays M-Pesa itself. `kes_offramp_enabled` in [`GET /config`](./config) says whether it can be used now (switched on and not paused), and `GET /ramp/kes/limits` says whether **this** wallet may use it and how much it can take right now. While it is closed:
   - with cash-out not built on the server, every route below answers `404 kes_offramp_disabled`;
   - with the customer cash-out switched off by Kakitu, a new quote or confirm answers `409 mpesa_hidden` ("M-Pesa isn't available right now. Use an agent."). Orders already under way keep settling, and reading them still works.
 
-  `mpesa_rails_visible`, the switch for **M-Pesa top-ups**, is `false` today and does not govern this cash-out. Read `kes_offramp_enabled` for it.
+  `mpesa_rails_visible` (the older top-up route's switch, `false` today) does not govern this cash-out. Read `kes_offramp_enabled` for it.
 
 Paying **other people** from a server is the [payouts API](./payouts), which is not open for integration.
 
@@ -27,7 +27,7 @@ Open the business wallet (the one you made in the Kakitu app and restored in the
 - Paying the wallet's own number needs one: a wallet with no proved number is refused with `403 phone_not_verified`. Prove the number in the Kakitu app first.
 - **A number proved less than 24 hours ago cannot receive a cash-out yet** (`403 phone_too_new`, with `retry_after`). The wait protects a wallet whose phone or phrase has been taken: a thief who adds their own number has to wait a day. The 24 hours is set by Kakitu.
 - **The first payout to a number this wallet has never been paid on waits for a person** above KES 5,000 (**default**). It is held, not refused.
-- **Only money that came in as crypto can go out to M-Pesa.** A wallet that has never had a USDT or USDC deposit credited is refused with `403 kes_offramp_not_crypto_funded`, and a wallet never cashes out more KSHS this way than it deposited in crypto (`409 kes_offramp_over_crypto_funded`, with `remaining_kshs`).
+- **Kakitu can limit the cash-out to money that came in as crypto.** `kes_offramp_crypto_funded_only` in `GET /config` says whether it does; it is `false` today, so any wallet may cash out. While it is `true`, a wallet that has never had a USDT or USDC deposit credited is refused with `403 kes_offramp_not_crypto_funded`, and a wallet never cashes out more KSHS this way than it deposited in crypto (`409 kes_offramp_over_crypto_funded`, with `remaining_kshs`).
 
 ## Limits and fees {#limits-and-fees}
 

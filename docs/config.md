@@ -36,11 +36,15 @@ Each M-Pesa rail has its own `*_enabled` key, already folded with every switch t
 | Key | Meaning |
 |---|---|
 | `mpesa_rails_visible` | Whether M-Pesa **top-ups** are shown. **`false` today.** While it is `false`, a new top-up quote or confirm is refused with `409 mpesa_hidden`, even when the rail is switched on. It does not govern the cash-out. See [Errors](./errors#codes-that-are-not-in-v1). |
-| `kes_offramp_enabled` | Whether [cash-out to M-Pesa](./cash-out) can be used now: built, switched on for customers and not paused. Whether a given wallet may use it (only money that came in as crypto) is `GET /ramp/kes/limits`. |
+| `kes_offramp_enabled` | Whether [cash-out to M-Pesa](./cash-out) can be used now: built, switched on for customers and not paused. Whether a given wallet may use it, and how much, is `GET /ramp/kes/limits`. |
+| `kes_offramp_crypto_funded_only` | Whether only money that came in as USDT or USDC may be cashed out to M-Pesa (`true`), or any wallet may (`false`). |
 | `kes_offramp_min_kes`, `kes_offramp_max_kes` | The band for one cash-out: the shillings that land. |
 | `kes_offramp_fee_schedule` | Which rule prices a cash-out: `"mpesa_table"` (at least an agent cash-out's fee for the same KSHS, from `agent_cashout_fee_table`) or `"bps"` (the two keys below). The quote is the price either way. See [Cash out](./cash-out#limits-and-fees). |
 | `kes_offramp_fee_bps`, `kes_offramp_fee_min_kes` | Under `"bps"`, the cash-out fee, on top of the payout: `max(fee_min, ceil(payout × bps / 10000))`. `kes_offramp_fee_min_kes` is the floor under either schedule. |
-| `kes_onramp_enabled` | Whether an M-Pesa top-up (paying M-Pesa to receive KSHS) can be used now. |
+| `customer_stk_enabled` | Whether a customer can **add money with M-Pesa** in the Kakitu app now: an M-Pesa prompt on their phone, confirmed with a one-time code sent to the number first. Switched on, rail built and not paused. |
+| `customer_stk_fee_bps`, `customer_stk_fee_min_kes` | That top-up's fee, taken out of what is paid: `max(fee_min, ceil(pay × bps / 10000))`. |
+| `customer_stk_min_kes`, `customer_stk_max_kes` | The band for one such top-up, in shillings paid. |
+| `kes_onramp_enabled` | Whether the **older** M-Pesa top-up route can be used now. Folded with `mpesa_rails_visible`. |
 | `kes_onramp_min_kes`, `kes_onramp_max_kes` | The band for one top-up: the shillings paid. |
 | `kes_onramp_fee_bps`, `kes_onramp_fee_min_kes` | The top-up fee, taken out of what is paid: `max(fee_min, ceil(pay × bps / 10000))`. |
 | `kes_onramp_unproved_max_kes` | The largest top-up from an M-Pesa number the wallet has not proved it owns. |

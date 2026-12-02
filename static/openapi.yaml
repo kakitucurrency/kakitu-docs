@@ -34,8 +34,9 @@ info:
     - `POST /v1/quotes` is **not open for integration**.
     - Checkouts (`/v1/checkouts`) and API keys with the sandbox (`X-Kakitu-Key`) are **built but
       not switched on yet**: `404 checkouts_off` and `401 api_keys_off`.
-    - M-Pesa top-ups are hidden (`mpesa_rails_visible` is `false` in `GET /config`). Cash-out to
-      M-Pesa, for money that came in as USDT or USDC, follows `kes_offramp_enabled`.
+    - Adding money with M-Pesa in the Kakitu app follows `customer_stk_enabled` in `GET /config`,
+      and cash-out to M-Pesa follows `kes_offramp_enabled`. The older top-up route stays hidden
+      while `mpesa_rails_visible` is `false`.
     - The read routes for past charges, payouts and orders keep working.
 
     See https://developer.kakitu.org/docs/going-live#what-is-live.
@@ -3963,6 +3964,12 @@ components:
             answers `409 mpesa_hidden`, even when that rail is switched on. Does not govern the
             cash-out, which follows `kes_offramp_enabled`.
             `false` today.
+        customer_stk_enabled: { type: boolean, description: 'Whether a customer can add money with M-Pesa in the Kakitu app now (a prompt confirmed with a one-time code): switched on, rail built, not paused.' }
+        customer_stk_fee_bps: { type: integer, description: 'That top-up''s fee in basis points, out of what is paid.' }
+        customer_stk_fee_min_kes: { type: integer, description: 'Smallest such fee, in shillings.' }
+        customer_stk_min_kes: { type: integer, description: 'Smallest single top-up, in shillings paid.' }
+        customer_stk_max_kes: { type: integer, description: 'Largest single top-up, in shillings paid.' }
+        kes_offramp_crypto_funded_only: { type: boolean, description: 'Whether only money that came in as USDT or USDC may be cashed out to M-Pesa.' }
         kes_onramp_enabled: { type: boolean, description: 'Whether an M-Pesa top-up (pay M-Pesa, receive KSHS) can be used now: switched on, not paused, and `mpesa_rails_visible`.' }
         kes_onramp_min_kes: { type: integer, description: 'Smallest single top-up, in shillings paid.' }
         kes_onramp_max_kes: { type: integer, description: 'Largest single top-up, in shillings paid.' }

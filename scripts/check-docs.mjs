@@ -107,6 +107,8 @@ const CONFIG_KEYS = [
   "shop_qr_crypto_enabled", "kes_offramp_fee_schedule", "agent_kes_rails_enabled",
   "agent_kes_payout_enabled", "agent_kes_topup_enabled", "usdc_cashout_open", "usdc_cashout_min_kes",
   "usdc_cashout_max_kes", "customer_phone_proof_required",
+  "customer_stk_enabled", "customer_stk_fee_bps", "customer_stk_fee_min_kes", "customer_stk_min_kes",
+  "customer_stk_max_kes", "kes_offramp_crypto_funded_only",
 ];
 
 const PAYOUT_STATES = [

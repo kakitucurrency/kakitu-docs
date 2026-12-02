@@ -140,7 +140,7 @@ The [cash-out to M-Pesa](./cash-out) answers in the same older shape. These code
 | `use_agent_cashout` | 403 | An agent wallet cashes out in the Kakitu Agent app. |
 | `destination_locked` | 403 | This merchant is [locked to its saved payout destinations](./cash-out#locked-merchants). |
 | `invalid_phone` | 400 | `phone` is not a Kenyan mobile number. |
-| `kes_offramp_not_crypto_funded` | 403 | Only a wallet that has had a USDT or USDC deposit credited can cash out to M-Pesa. Nothing was taken. |
+| `kes_offramp_not_crypto_funded` | 403 | While `kes_offramp_crypto_funded_only` is `true`, only a wallet that has had a USDT or USDC deposit credited can cash out to M-Pesa. Nothing was taken. |
 | `kes_offramp_over_crypto_funded` | 409 | A wallet never cashes out to M-Pesa more KSHS than it deposited in crypto. `remaining_kshs` is what is left. |
 | `kes_offramp_float_low` | 409 | This payout is larger than can be paid right now. `max_kes` is the most that can. Nothing was taken. |
 | `stk_cooling` | 409 | KSHS that arrived by an M-Pesa top-up from a new number can be spent and sent now, and cashed out after a wait. `unlocks_at` and `available_kshs` say when and how much. |
