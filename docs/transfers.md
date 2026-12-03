@@ -773,3 +773,4 @@ The hourly limit is a spend control on our gas, not a courtesy limit, and it fai
 
 - **Transfers per merchant per hour**: 60 by **default** (production may differ). The hour is a **fixed UTC clock hour** (10:00 to 10:59), not a rolling 60 minutes, and **every attempt that reaches the relay counts, including ones it then refuses** (an invalid signature, a would-revert). Do not loop on a refusal.
 - **Transfers per wallet per UTC day**: 50 by **default**, so with the defaults the daily allowance binds before the hourly one.
+- **Your own limits.** A merchant can be given higher limits for both (for example a game paying out many small prizes). Ask at **kakitu@kakitu.org**. Read the limits that actually apply to you, defaults or your own, from the `relay` block of [`GET /v1/limits`](./limits#relay-limits): `per_day` and `per_hour`. The daily count covers every transfer from your wallet, not only `POST /v1/transfers`.

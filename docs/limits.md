@@ -57,7 +57,7 @@ query string is inside the signed message, so quote it and change it nowhere els
 
 ## GET /v1/limits
 
-Two things: a withdrawal band, and, if you are a registered merchant, **your own payout limits**. Signed request, no body, no `Idempotency-Key`.
+Three things: a withdrawal band and, if you are a registered merchant, **your own payout limits** and **your own transfer limits**. Signed request, no body, no `Idempotency-Key`.
 
 :::caution The withdrawal band is not the cash-out band
 `withdrawal` describes the older M-Pesa withdrawal route, which Kakitu no longer uses. It is kept so that existing clients keep working; do not use it to price anything. The numbers for a [cash-out to M-Pesa](./cash-out#limits-and-fees) are `kes_offramp_min_kes` and `kes_offramp_max_kes` in [`GET /config`](https://walletapi.kakitu.org/config). The payout block below describes [payouts](./payouts), which are not open for integration.
@@ -185,6 +185,11 @@ HTTP 200
     "remaining_today_kes": 43500,
     "note": "max_kes, daily_cap_kes and hold_above_kes are exact: they are read from the same place the limits are enforced. remaining_today_kes is a snapshot and may already be lower by the time you read it, because another payout of yours can land in between; it is null when it could not be read, which does not mean zero. The day resets at midnight East Africa Time. A payout above hold_above_kes needs a person's approval before it can be signed: ask at POST /v1/payouts/requests, which is a normal step and not an error."
   },
+  "relay": {
+    "per_day": 20000,
+    "per_hour": 1200,
+    "note": "per_day counts every transfer the relayer carries for this wallet, from POST /v1/transfers and from the wallet itself, and resets at 00:00 UTC. per_hour counts POST /v1/transfers in each clock hour (UTC). Past either, a transfer is refused before anything is sent. 0 means no limit applies."
+  },
   "max_staleness_seconds": 300,
   "note": "The withdrawal band is cached and refreshed about every five minutes, so after the payout route is switched it can be up to five minutes out of date. A quote, not this band, is what decides whether an amount is accepted."
 }
@@ -260,6 +265,20 @@ Nothing here authorises an amount. **A [payout quote](./payouts#post-v1payoutsqu
 
 The day resets at **midnight East Africa Time**, not UTC.
 
+## `relay` — your own transfer limits {#relay-limits}
+
+How many gasless [transfers](./transfers) Kakitu carries for your wallet. Like `payout`, the block is **absent** for a caller that is not a registered merchant, or when your merchant row cannot be read.
+
+| Field | Meaning |
+|---|---|
+| `per_day` | Transfers a UTC day, counted across **every** route: `POST /v1/transfers` and the wallet's own sends. Over it: `daily_cap_exceeded`. |
+| `per_hour` | `POST /v1/transfers` in one UTC clock hour (10:00 to 10:59). Over it: `429 rate_limited`. |
+| `note` | The caveats, in a sentence. |
+
+Both are the numbers that will actually refuse your next transfer. Without an arrangement they are the defaults every merchant gets (50 a day, 60 an hour, though production may differ). If you pay out many small amounts — prizes in a game, for example — write to **kakitu@kakitu.org**: we can set higher limits for your merchant, and this block then shows them. A merchant that is frozen or blocked is held to the defaults whatever was arranged, and this block says so by showing them. `0` means no limit applies.
+
+The daily count resets at **00:00 UTC**, not East Africa Time (unlike the payout day).
+
 ## Errors
 
 | `code` | HTTP | When |
@@ -277,4 +296,5 @@ It publishes the **withdrawal** band and your **payout** limits. These live else
 |---|---|
 | One cash-out to M-Pesa | `kes_offramp_min_kes` and `kes_offramp_max_kes` in `GET /config`. See [Cash out](./cash-out#limits-and-fees) |
 | The largest single [transfer](./transfers) | `relay_max_per_tx_kes` in `GET /config` |
+| How many transfers a day and an hour | The `relay` block above, for a merchant. See [Transfers](./transfers#limits) |
 | Requests per minute | [Rate limits](./rate-limits) |
